@@ -1,0 +1,329 @@
+
+
+### Creating a dataframe
+
+columns = ['name', 'age', 'gender', 'job']
+
+user1 = pd.DataFrame([['alice', 19, "F", "student"], 
+                      ['john', 26, "M", "student"]], 
+                     columns = columns)
+
+user2 = pd.DataFrame([['eric', 22, "M", "student"], 
+                      ['paul', 58, "F", "manager"]], 
+                     columns = columns)
+
+
+user3 = pd.DataFrame(dict(name = ['peter','julie'],
+                          age = [33, 44], gender = ['M', 'F'], 
+                          job = ['engineer', 'scientist']))
+
+print(user1, "\n", user2, "\n", user3) 
+
+
+
+print(user1, "\n", user2, "\n", user3)
+    name  age gender      job
+0  alice   19      F  student
+1   john   26      M  student 
+    name  age gender      job
+0  eric   22      M  student
+1  paul   58      F  manager 
+     name  age gender        job
+0  peter   33      M   engineer
+1  julie   44      F  scientist
+
+
+### combining DataFrames
+##  Concatenate DataFrame
+
+#concatenate columns (axis = 1)
+height = pd.DataFrame(dict(height = [1.65, 1.8]))
+print (user1, "\n", height)
+
+print(pd.concat([user1, height], axis = 1))
+
+ name  age gender      job  height
+0  alice   19      F  student    1.65
+1   john   26      M  student    1.80
+
+user1_update = pd.concat([user1, height], axis = 1)
+
+user1_update
+
+
+    name  age gender      job  height
+0  alice   19      F  student    1.65
+1   john   26      M  student    1.80
+
+
+### we can concatenate all users 
+# We note that default axis is 0 for concatenate rows
+
+users = pd.concat([user1, user2, user3])
+print (users)
+
+
+## Join DataFrame
+user4 = pd.DataFrame(dict(name = ['alice', 'john', 'eric', 'julie'], 
+                          height = [165, 180, 175, 171]))
+
+print (user4)
+Out:
+name height
+0 alice 165
+1 john 180
+2 eric 175
+3 julie 171
+
+## User intersection of keys from both frames
+
+merge_inter = pd.merge(users, user4)		#we recall that user4 has the height added to name
+print(merge_inter)
+
+Out:
+name age gender job height
+0 alice 19 F student 165
+1 john 26 M student 180
+2 eric 22 M student 175
+3 julie 44 F scientist 171
+
+
+## Use union of keys from both frames
+users = pd.merge(users, user4, on = 'name', how = 'outer')		#joins on name column
+print (users)
+
+out:
+
+name age gender    job height
+0 alice  19   F  student  165.0
+1  john  26   M  student  180.0
+2  eric  22   M  student  175.0
+3  paul  58   F  manager   NaN
+4 peter  33   M  engineer  NaN
+5 julie  44   F scientist  171.0
+
+
+### Reshaping by pivoting
+# Unpivots a DataFrame from wide format to long(stacked) format
+staked = pd.melt(users, id_vars = "name", var_name = "variable", value_name = "value")
+print(staked)
+
+Out:
+name variable  value
+0  alice   age    19
+1  john   age    26
+2  eric   age    22
+3  paul   age    58
+4  peter   age    33
+5  julie   age    44
+6  alice  gender    F
+7  john  gender    M
+8  eric  gender    M
+9  paul  gender    F
+10 peter  gender    M
+11 julie  gender    F
+12 alice   job  student
+13  john   job  student
+14  eric   job  student
+15  paul   job  manager
+16 peter   job  engineer
+17 julie   job scientist
+18 alice  height    165
+19  john  height    180
+20  eric  height    175
+21  paul  height    NaN
+22 peter  height    NaN
+23 julie  height    171
+
+Reshaping from long format to wide format
+print(staked.pivot(index = 'name', columns = 'variable', values = 'value'))
+
+
+Out: 
+
+
+variable age gender height job
+name
+alice 19 F 165 student
+eric 22 M 175 student
+john 26 M 180 student
+julie 44 F 171 scientist
+paul 58 F NaN manager
+peter 33 M NaN engineer
+
+
+### 3.2.8 Rows selection (Filltering)
+
+#simple logical filtering on numerical values
+users[users.age < 20] # only show users with age < 20
+young_bool = users.age < 20 # or, create a Series of booleans...
+young = users[young_bool] # ...and use that Series to filter rows
+users[users.age < 20].job # select one column from the filtered results
+
+users[users.age < 58].job 
+Out[25]: 
+0      student
+1      student
+2      student
+3    scientist
+5     engineer
+Name: job, dtype: object
+
+
+print(young)
+Out:
+name age gender job height
+0 alice 19 F student 165.0
+
+
+simple logical filtering on categorial values
+users[users.job == 'student']
+users[users.job.isin(['student', 'engineer'])]
+users[users['job'].str.contains("stu|scient")]
+Advanced logical filtering
+users[users.age < 20][['age', 'job']] # select multiple columns
+users[(users.age > 20) & (users.gender == 'M')] # use multiple conditions
+
+
+
+### Sorting 
+df = users.copy()
+
+df.age.sort_values()			# only works for a series
+df.sort_values(by = 'age')		# sort rows by a specific column 
+df.sort_values(by='age', ascending=False) # use descending order instead
+df.sort_values(by=['job', 'age']) # sort by multiple columns
+df.sort_values(by=['job', 'age'], inplace=True) # modify df
+
+print(df)
+
+Out: 
+name age gender job height
+4 peter 33 M engineer NaN
+3 paul 58 F manager NaN
+5 julie 44 F scientist 171.0
+0 alice 19 F student 165.0
+2 eric 22 M student 175.0
+1 john 26 M student 180.0
+
+
+############### Descriptive Statistics #############
+summarize all numeric columns 
+
+print(df.describle())
+
+Out: 
+   age      height
+count   6.000000    4.000000
+mean   33.666667  172.750000
+std    14.895189    6.344289
+min    19.000000  165.000000
+25%    23.000000  169.500000
+50%    29.500000  173.000000
+75%    41.250000  176.250000
+max    58.000000  180.000000
+
+Summarize all columns
+print(df.describe(include='all'))
+print(df.describe(include=['object'])) # limit to one (or more) types
+
+Out: 
+      name        age gender      job      height
+count       6   6.000000      6        6    4.000000
+unique      6        NaN      2        4         NaN
+top     alice        NaN      F  student         NaN
+freq        1        NaN      3        3         NaN
+mean      NaN  33.666667    NaN      NaN  172.750000
+std       NaN  14.895189    NaN      NaN    6.344289
+min       NaN  19.000000    NaN      NaN  165.000000
+25%       NaN  23.000000    NaN      NaN  169.500000
+50%       NaN  29.500000    NaN      NaN  173.000000
+75%       NaN  41.250000    NaN      NaN  176.250000
+max       NaN  58.000000    NaN      NaN  180.000000
+
+
+### Statistics per group (groupby)
+
+print(df.groupby("job").mean())
+
+out >>> TypeError: Could not convert string 'peter' to numeric
+
+print(df.groupby("job")["age"].mean())
+
+print(df.groupby("job").describe(include = "all"))
+
+
+print(df.groupby("job")["age"].mean())
+job
+engineer     33.000000
+manager      58.000000
+scientist    44.000000
+student      22.333333
+Name: age, dtype: float64
+
+print(df.groupby("job").describe(include = "all"))
+           name                          ... height                            
+          count unique    top freq mean  ...    min    25%    50%    75%    max
+job                                      ...                                   
+engineer      1      1  peter    1  NaN  ...    NaN    NaN    NaN    NaN    NaN
+manager       1      1   paul    1  NaN  ...    NaN    NaN    NaN    NaN    NaN
+scientist     1      1  julie    1  NaN  ...  171.0  171.0  171.0  171.0  171.0
+student       3      3  alice    1  NaN  ...  165.0  170.0  175.0  177.5  180.0
+
+
+### Groupby in a loop 
+for grp, data in df.groupby("job"):
+    print(grp, data)
+
+Out: 
+engineer     name  age gender       job  height
+5  peter   33      M  engineer     NaN
+manager    name  age gender      job  height
+4  paul   58      F  manager     NaN
+scientist     name  age gender        job  height
+3  julie   44      F  scientist   171.0
+student     name  age gender      job  height
+0  alice   19      F  student   165.0
+1   eric   22      M  student   175.0
+2   john   26      M  student   180.0
+
+
+
+################# Missing Data
+
+#missing values are often just excluded
+df = users.copy()
+
+
+df.describe(include = 'all')
+
+    #find missing values in a Series
+    #df.height.isnull()			#True if Nan, False otherwise
+    3df.height.notnull()			#False if NaN, True otherwise
+    #df[df.height.notnull()]			#only show rows where age is not NaN
+    #df.height.isnull().sum()		#count the missing values
+    
+    # find missing values in a DataFrame
+    3df.isnull()				# DataFrame of booleans
+    3df.isnull().sum()			# Calculate the sum of each column
+
+Strategy 1: drop missing values
+df.dropna()				# drop a row if ANY values are mnissing
+df.dropna(how = 'all')			# drop a row only if ALL values are missing 
+
+Strategy 2: fill in missing values
+df.height.mean()
+df = users.copy()
+df.loc[df.height.isnull(), "height"] = df["height"].mean() 	# very clean line
+
+print(df)
+
+
+Out:
+name agegender job height
+0 alice 19 F student 165.00
+1 john 26 M student 180.00
+2 eric 22 M student 175.00
+3 paul 58 F manager 172.75
+4 peter 33 M engineer 172.75
+5 julie 44 F scientist 171.00
